@@ -11,7 +11,7 @@ event_model(
   sampling_frame,
   durations = 0,
   drop_empty = TRUE,
-  precision = 0.3,
+  precision = NULL,
   parallel = FALSE,
   progress = FALSE,
   strict = FALSE,
@@ -35,7 +35,11 @@ Optional for feature-only models.}
 
 \item{drop_empty}{Logical indicating whether to drop empty events during term construction. Default is TRUE.}
 
-\item{precision}{Numeric precision for HRF sampling/convolution. Default is 0.3.}
+\item{precision}{Optional numeric precision (in seconds) for HRF
+sampling/convolution. When \code{NULL} (default), uses
+\code{sampling_frame$precision} (0.1 s by default in
+\code{\link[fmrihrf:sampling_frame]{fmrihrf::sampling_frame()}}). Term-level \code{precision} on \code{\link[=hrf]{hrf()}} or
+\code{\link[=feature]{feature()}} overrides this value for that term.}
 
 \item{parallel}{Logical compatibility shim reserved for future use. The
 current implementation always evaluates terms sequentially; when set to

@@ -121,7 +121,7 @@ test_that("plotting helpers produce readable axis values", {
 })
 
 test_that("y_scale = 'term' gives rows of one term identical y ranges", {
-  des <- data.frame(onset = c(5, 25, 45, 65, 85), run = 1,
+  des <- data.frame(onset = c(5, 25, 45, 50, 85), run = 1,
                     cond = factor(c("a", "b", "a", "a", "b")), m = c(0.1, -0.2, 0.3, 0, 0.5))
   em <- event_model(onset ~ hrf(cond) + hrf(m), data = des, block = ~run,
                     sampling_frame = fmrihrf::sampling_frame(60, 2))

@@ -262,9 +262,9 @@ test_that("event_model end-to-end locks values, names, indices, and metadata", {
   # Rebuild term-by-term via the legacy evaluate path and cbind.
   term_mats <- lapply(terms(m), function(term) {
     hrf <- attr(term, "hrfspec")$hrf
-    legacy <- .legacy_convolve_matrix(term, hrf, sf, precision = 0.3)
+    legacy <- .legacy_convolve_matrix(term, hrf, sf, precision = sf$precision)
     shared <- fmridesign:::.convolve_event_term_matrix(
-      term, hrf, sf, precision = 0.3
+      term, hrf, sf, precision = sf$precision
     )
     expect_identical(.numeric_matrix(shared), .numeric_matrix(legacy))
     shared
@@ -486,7 +486,7 @@ test_that("hrf_fun per-onset path still matches evaluate sum (legacy path)", {
   expect_true(length(a_cols) >= 1L)
   ref_a <- fmrihrf::evaluate(
     fmrihrf::regressor(c(5, 45), hrf = fmrihrf::HRF_SPMG1),
-    fmrihrf::samples(sf, global = TRUE), precision = 0.3
+    fmrihrf::samples(sf, global = TRUE), precision = sf$precision
   )
   # With drop.empty / naming, the A column is the SPMG1 superposition.
   expect_equal(as.numeric(dm[, a_cols[1]]), as.numeric(ref_a), tolerance = 1e-10)
@@ -512,7 +512,7 @@ test_that("shared-HRF path honours summate = FALSE for sustained events", {
   ref <- fmrihrf::evaluate(
     fmrihrf::regressor(c(10, 70), fmrihrf::HRF_SPMG1,
                        duration = c(4, 2), summate = FALSE),
-    fmrihrf::samples(sf, global = TRUE), precision = 0.3
+    fmrihrf::samples(sf, global = TRUE), precision = sf$precision
   )
   expect_identical(unname(dm_off[, 1]), as.numeric(ref))
 

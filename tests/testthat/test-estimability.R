@@ -8,7 +8,8 @@ test_that("no-rest reproduction exposes weak absolute betas despite pairwise pas
   ev$run <- 1
   sf <- fmrihrf::sampling_frame(blocklens = 420, TR = 1)
   model <- event_model(onset ~ hrf(condition, basis = "spmg1"), data = ev,
-                       block = ~run, sampling_frame = sf, durations = ev$duration)
+                       block = ~run, sampling_frame = sf, durations = ev$duration,
+                       precision = 0.3)
   E <- as.matrix(design_matrix(model))
   X <- cbind(E, intercept = 1)
   task_idx <- grep("task", colnames(E))

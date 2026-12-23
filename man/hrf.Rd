@@ -52,7 +52,10 @@ Can be used to disambiguate two \code{hrf} terms with the same variable(s) but d
 
 \item{subset}{an expression indicating the subset of 'onsets' to keep.}
 
-\item{precision}{sampling precision in seconds.}
+\item{precision}{sampling precision in seconds (default 0.3 when used
+standalone). When omitted or \code{NULL} inside \code{\link[=event_model]{event_model()}}, the term
+inherits the model or \code{sampling_frame} precision; when supplied
+explicitly, it overrides \code{event_model(precision = )} for this term.}
 
 \item{nbasis}{number of basis functions -- only used for hemodynamic response functions (e.g. bspline) that take a variable number of bases.
 If omitted, such a basis set uses its standard size (12 bins for "fir", 5 functions otherwise).}

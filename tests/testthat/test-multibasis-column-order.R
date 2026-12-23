@@ -8,7 +8,7 @@
 
 # Independent truth: named matrix with columns "<prefix><cond>_b##" in the
 # documented condition-major order.
-.mb_truth <- function(ev, cond_key, cond_tags, hrf, sf, prefix, precision = 0.3) {
+.mb_truth <- function(ev, cond_key, cond_tags, hrf, sf, prefix, precision = sf$precision) {
   nb <- fmrihrf::nbasis(hrf)
   bids <- fmrihrf::blockids(sf)
   n <- length(bids)

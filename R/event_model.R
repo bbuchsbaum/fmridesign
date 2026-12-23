@@ -27,7 +27,11 @@ NULL
 #'   `warning()`. When `TRUE` the same conditions raise an error. This is a
 #'   backstop for gross onset/clock mistakes; a uniform in-bounds shift cannot be
 #'   detected here.
-#' @param precision Numeric precision for HRF sampling/convolution. Default is 0.3.
+#' @param precision Optional numeric precision (in seconds) for HRF
+#'   sampling/convolution. When `NULL` (default), uses
+#'   `sampling_frame$precision` (0.1 s by default in
+#'   [fmrihrf::sampling_frame()]). Term-level `precision` on [hrf()] or
+#'   [feature()] overrides this value for that term.
 #' @param parallel Logical compatibility shim reserved for future use. The
 #'   current implementation always evaluates terms sequentially; when set to
 #'   `TRUE`, a warning is emitted and sequential evaluation is used. Default is
@@ -87,11 +91,19 @@ NULL
 #' @export
 #' @include event_model_helpers.R
 event_model <- function(formula_or_list, data = NULL, block = NULL, sampling_frame,
-                        durations = 0, drop_empty = TRUE, precision = 0.3,
+                        durations = 0, drop_empty = TRUE, precision = NULL,
                         parallel = FALSE, progress = FALSE, strict = FALSE, ...) {
 
   if (missing(sampling_frame) || is.null(sampling_frame)) {
     stop("`sampling_frame` is required.", call. = FALSE)
+  }
+
+  if (is.null(precision)) {
+    precision <- sampling_frame$precision %||% 0.1
+  }
+  if (!is.numeric(precision) || length(precision) != 1L ||
+      !is.finite(precision) || precision <= 0) {
+    stop("`precision` must be a single positive finite number.", call. = FALSE)
   }
 
   # Stage 1: Parse inputs
