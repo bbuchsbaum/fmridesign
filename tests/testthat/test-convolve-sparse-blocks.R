@@ -31,7 +31,7 @@ test_that("trialwise design is block-diagonal and obeys superposition", {
   globons <- fmrihrf::global_onsets(sf, des$onset, des$run)
   ref <- fmrihrf::evaluate(
     fmrihrf::regressor(onsets = globons, hrf = fmrihrf::HRF_SPMG1, amplitude = 1),
-    fmrihrf::samples(sf, global = TRUE), precision = 0.3)
+    fmrihrf::samples(sf, global = TRUE), precision = sf$precision)
   expect_equal(rowSums(dm), as.numeric(ref), tolerance = 1e-10)
 })
 

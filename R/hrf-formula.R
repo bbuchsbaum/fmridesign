@@ -109,7 +109,10 @@ make_hrf <- function(basis, lag, nbasis = NULL, label = NULL) {
 #' @param prefix a character string that is prepended to the variable names and used to identify the term.
 #'               Can be used to disambiguate two \code{hrf} terms with the same variable(s) but different onsets or basis functions.
 #' @param subset an expression indicating the subset of 'onsets' to keep.
-#' @param precision sampling precision in seconds.
+#' @param precision sampling precision in seconds (default 0.3 when used
+#'   standalone). When omitted or `NULL` inside [event_model()], the term
+#'   inherits the model or `sampling_frame` precision; when supplied
+#'   explicitly, it overrides `event_model(precision = )` for this term.
 #' @param nbasis number of basis functions -- only used for hemodynamic response functions (e.g. bspline) that take a variable number of bases.
 #'        If omitted, such a basis set uses its standard size (12 bins for "fir", 5 functions otherwise).
 #' @param contrasts one or more \code{contrast_spec} objects created with the \code{contrast}, `pair_contrast` etc. functions.
@@ -192,6 +195,13 @@ hrf <- function(..., basis="spmg1", hrf_fun=NULL, onsets=NULL, durations=NULL, p
   }
   # -----------------------------
 
+  precision_explicit <- !missing(precision) && !is.null(precision)
+  if (precision_explicit &&
+      (!is.numeric(precision) || length(precision) != 1L ||
+       !is.finite(precision) || precision <= 0)) {
+    stop("`precision` must be a single positive finite number.", call. = FALSE)
+  }
+
   # An omitted nbasis lets basis sets ("fir", "bspline", ...) use their own size
   basis_obj <- make_hrf(basis, lag, nbasis = if (missing(nbasis)) NULL else nbasis,
                         label = .basis_fun_label(substitute(basis)))
@@ -205,7 +215,8 @@ hrf <- function(..., basis="spmg1", hrf_fun=NULL, onsets=NULL, durations=NULL, p
     durations = durations,
     prefix = prefix,
     subset = subset_quo, # Capture subset with its calling environment
-    precision = precision,
+    precision = if (is.null(precision)) 0.3 else precision,
+    precision_explicit = precision_explicit,
     contrasts = contrasts, ## Pass validated list of contrast specs
     summate = summate,
     normalize = normalize,
@@ -263,6 +274,11 @@ hrfspec <- function(vars, label=NULL, basis=fmrihrf::HRF_SPMG1, ...) {
     prefix = other_args$prefix,
     subset = other_args$subset, # Should be an expression
     precision = other_args$precision %||% 0.3,
+    precision_explicit = if (is.null(other_args$precision_explicit)) {
+      !is.null(other_args$precision)
+    } else {
+      isTRUE(other_args$precision_explicit)
+    },
     contrasts = other_args$contrasts, # Already validated list or NULL
     summate = other_args$summate %||% TRUE,
     normalize = other_args$normalize %||% FALSE

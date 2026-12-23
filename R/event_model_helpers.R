@@ -302,8 +302,9 @@ build_event_model_design_matrix <- function(terms, sampling_frame, precision, pa
       # Regular convolution for event_term objects. Use the matrix-returning
       # internal so we defer the single tibble materialization until after
       # all terms are cbind'd (avoids per-term matrixToDataFrame cost).
+      term_precision <- if (isTRUE(hrfspec$precision_explicit)) hrfspec$precision else precision
       .convolve_event_term_matrix(term, hrf = hrfspec$hrf, sampling_frame = sampling_frame,
-                                  precision = precision, drop.empty = TRUE,
+                                  precision = term_precision, drop.empty = TRUE,
                                   summate = hrfspec$summate %||% TRUE,
                                   normalize = hrfspec$normalize %||% FALSE)
   }

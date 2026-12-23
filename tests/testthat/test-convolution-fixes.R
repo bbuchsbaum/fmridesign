@@ -466,3 +466,119 @@ test_that("regression test: original problematic case", {
   zero_cols <- sum(col_sums == 0)
   expect_lt(zero_cols / ncol(dmat), 0.2)
 })
+
+test_that("event_model honors sampling_frame(precision) and hrf(precision) (#26)", {
+  cdf <- function(t) (pgamma(t, 6) - pgamma(t, 16) / 6) / (5 / 6)
+  pdf <- function(t) (dgamma(t, 6) - dgamma(t, 16) / 6) / (5 / 6)
+  ev <- data.frame(onset = c(8.8, 55, 101.2), cond = factor("A"), run = 1)
+  d <- 15.4
+  tt <- (0:79) * 2.2 + 1.1
+  exact <- rowSums(outer(tt, ev$onset, function(t, s) cdf(t - s) - cdf(t - s - d)))
+  H <- fmrihrf::as_hrf(pdf, name = "area1", span = 60)
+
+  rel_err <- function(sf_p = 0.1, hrf_p = NULL, em_p = NULL) {
+    sf <- fmrihrf::sampling_frame(80, TR = 2.2, start_time = 1.1, precision = sf_p)
+    f <- if (is.null(hrf_p)) {
+      onset ~ hrf(cond, basis = H)
+    } else {
+      onset ~ hrf(cond, basis = H, precision = hrf_p)
+    }
+    em <- if (is.null(em_p)) {
+      event_model(f, data = ev, block = ~run, sampling_frame = sf, durations = d)
+    } else {
+      event_model(f, data = ev, block = ~run, sampling_frame = sf, durations = d,
+                  precision = em_p)
+    }
+    list(
+      err = max(abs(as.matrix(design_matrix(em))[, 1] - exact)) / max(exact),
+      model = em
+    )
+  }
+
+  res_default <- rel_err()
+  expect_equal(res_default$model$model_spec$precision, 0.1)
+  expect_lt(res_default$err, 1e-4)
+
+  res_sf <- rel_err(sf_p = 0.001)
+  expect_equal(res_sf$model$model_spec$precision, 0.001)
+  expect_lt(res_sf$err, 1e-7)
+
+  res_hrf <- rel_err(hrf_p = 0.001)
+  expect_equal(res_hrf$model$model_spec$precision, 0.1)
+  expect_lt(res_hrf$err, 1e-7)
+
+  res_em <- rel_err(em_p = 0.001)
+  expect_equal(res_em$model$model_spec$precision, 0.001)
+  expect_lt(res_em$err, 1e-7)
+})
+
+test_that("precision precedence: hrf(precision) > event_model(precision) > sampling_frame(precision) (#26)", {
+  ev <- data.frame(
+    onset = c(8.8, 55, 101.2),
+    cond1 = factor("A"),
+    cond2 = factor("B"),
+    run = 1
+  )
+  d <- 15.4
+  sf_fine <- fmrihrf::sampling_frame(80, TR = 2.2, start_time = 1.1, precision = 0.01)
+  sf_coarse <- fmrihrf::sampling_frame(80, TR = 2.2, start_time = 1.1, precision = 0.4)
+
+  # event_model(precision=) overrides sampling_frame(precision=)
+  em_override <- event_model(
+    onset ~ hrf(cond1),
+    data = ev, block = ~run, sampling_frame = sf_fine,
+    durations = d, precision = 0.4
+  )
+  ref_04 <- fmrihrf::evaluate(
+    fmrihrf::regressor(ev$onset, fmrihrf::HRF_SPMG1, duration = d),
+    fmrihrf::samples(sf_fine, global = TRUE),
+    precision = 0.4
+  )
+  expect_identical(as.numeric(design_matrix(em_override)[[1]]), as.numeric(ref_04))
+
+  # Explicit hrf(precision = 0.3) overrides finer event_model(precision = 0.01)
+  # while a sibling term without hrf(precision=) inherits 0.01, and
+  # hrf(precision = NULL) also inherits the model precision.
+  em_mixed <- event_model(
+    onset ~ hrf(cond1, precision = 0.3) + hrf(cond2, precision = NULL),
+    data = ev, block = ~run, sampling_frame = sf_coarse,
+    durations = d, precision = 0.01
+  )
+  ref_03 <- fmrihrf::evaluate(
+    fmrihrf::regressor(ev$onset, fmrihrf::HRF_SPMG1, duration = d),
+    fmrihrf::samples(sf_coarse, global = TRUE),
+    precision = 0.3
+  )
+  ref_001 <- fmrihrf::evaluate(
+    fmrihrf::regressor(ev$onset, fmrihrf::HRF_SPMG1, duration = d),
+    fmrihrf::samples(sf_coarse, global = TRUE),
+    precision = 0.01
+  )
+  dm_mixed <- design_matrix(em_mixed)
+  expect_identical(as.numeric(dm_mixed[[1]]), as.numeric(ref_03))
+  expect_identical(as.numeric(dm_mixed[[2]]), as.numeric(ref_001))
+
+  # Legacy hrf_fun path honors hrf(precision=) and sampling_frame(precision=)
+  gen <- function(df) rep(list(fmrihrf::HRF_SPMG1), nrow(df))
+  em_fun <- event_model(
+    onset ~ hrf(cond1, hrf_fun = gen, precision = 0.01),
+    data = ev, block = ~run, sampling_frame = sf_coarse,
+    durations = d
+  )
+  expect_equal(as.numeric(design_matrix(em_fun)[[1]]), as.numeric(ref_001), tolerance = 1e-12)
+
+  # Invalid precision values are rejected cleanly
+  expect_error(hrf(cond1, precision = 0), "precision")
+  expect_error(hrf(cond1, precision = -0.1), "precision")
+  expect_error(hrf(cond1, precision = NA_real_), "precision")
+  expect_error(
+    event_model(onset ~ hrf(cond1), data = ev, block = ~run,
+                sampling_frame = sf_coarse, precision = 0),
+    "precision"
+  )
+  expect_error(
+    event_model(onset ~ hrf(cond1), data = ev, block = ~run,
+                sampling_frame = sf_coarse, precision = c(0.1, 0.2)),
+    "precision"
+  )
+})

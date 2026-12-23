@@ -98,7 +98,7 @@ test_that("durations accept a scalar and a per-run list", {
   ev <- fmrihrf::regressor(c(2, 6), fmrihrf::HRF_SPMG1, duration = 2,
                            amplitude = c(4, 5))
   expect_equal(as.numeric(design_matrix(emod)[[1]][31:60]),
-               as.numeric(fmrihrf::evaluate(ev, grid, precision = 0.3)),
+               as.numeric(fmrihrf::evaluate(ev, grid, precision = sframe2$precision)),
                tolerance = 1e-10)
 })
 
